@@ -24,7 +24,7 @@ env:
 jobs:
   base:
     runs-on: ubuntu-24.04
-    timeout-minutes: 240
+    timeout-minutes: 360
     outputs:
       s1: ${{ steps.plan.outputs.s1 }}
       s2: ${{ steps.plan.outputs.s2 }}
