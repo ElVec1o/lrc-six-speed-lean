@@ -1,0 +1,20 @@
+{
+  "title": "Six-speed lonely runner classification (Theorem 1.10) in Lean 4: sources and CI for a from-scratch kernel rebuild",
+  "upload_type": "software",
+  "creators": [
+    {
+      "name": "Bonfioli, Vico"
+    }
+  ],
+  "license": "cc-by-4.0",
+  "version": "1.0.0",
+  "publication_date": "2026-12-12",
+  "access_right": "open",
+  "description": "<p>Lean 4 formalisation of the classification of six-speed lonely-runner statements (Theorem 1.10 of Yi, Gill, Kim and Bu, arXiv:2610.40694v3; target proposed by F. Cordella, arXiv:2609.03444). The theorem thm_1_10_uncond compiled on the development machine against the full certificate chain (15,198 certificate modules plus assembly) with axioms propext, Classical.choice and Quot.sound only, and its built-in controls reject corrupted certificates. This version is a release of the sources and of a GitHub Actions workflow for a from-scratch kernel rebuild; <b>the public CI rebuild has not yet been run to completion</b>, and a later version will report it. The certificate-shard sources are a hash-pinned pre-release asset of the GitHub repository. Not peer reviewed. An AI system (Claude, Anthropic) produced the code, computations and text; the questions and research directions came from the author.</p>",
+  "keywords": [
+    "lonely runner conjecture",
+    "formal verification",
+    "Lean 4",
+    "six speeds"
+  ]
+}
