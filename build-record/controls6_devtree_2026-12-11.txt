@@ -1,0 +1,3 @@
+'Gen6.Ctl.node1_reject_nil_repH' depends on axioms: [propext, Quot.sound]
+'Gen6.Ctl.sroot_swap_fails' depends on axioms: [propext]
+'Gen6.Ctl.repDone_header' depends on axioms: [propext, Quot.sound]

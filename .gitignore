@@ -1,0 +1,14 @@
+out/
+scratch/
+STATUS.md
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.out
+*.synctex.gz
+.lake/
+lean/.lake/
+lean/LRSpectrumFull/Sext6/Gen6/Shards/R*.lean
+.DS_Store
+paper/

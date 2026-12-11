@@ -1,0 +1,186 @@
+# From-scratch kernel check of the six-speed classification (YGB Theorem 1.10 as formalised: thm_1_10_uncond).
+# Design follows rifford-n6's n6-kernel-check.yml, adapted: the certificate is the 14,925 shard sources (release asset
+# `sixspeed-shards-v1.tar.zst`, tag BUNDLE_TAG, every file pinned by data/bundle.sha256), compiled module by module with
+# `lean -o` (no lake, no Mathlib for the units); oleans pass between jobs as zstd tars; the final job audits the ledger,
+# compiles the 17 assembly modules, runs the negative controls and prints the axioms.
+# Triggered ONLY by hand.  Measured local totals: 63.3 cpu-h units (phase 1), ~7 min assembly (phase 2).
+#   mode pilot: base + stage-1 jobs listed in `pilot_jobs` only (speed calibration: runner wall vs local cpu); no final.
+#   mode full : everything; final must end with "FINAL PASS".
+name: sixspeed-kernel-check
+on:
+  workflow_dispatch:
+    inputs:
+      mode: { type: choice, options: [pilot, full], default: pilot }
+      pilot_jobs: { description: "stage-1 job ids for pilot mode (JSON list)", default: "[0]" }
+      lanes: { description: "lean processes per chunk job (2 for ~7 GB runners, 4 for 16 GB)", default: "2" }
+      cap: { description: "planned cpu seconds per lane", default: "3600" }
+permissions:
+  contents: read
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  BUNDLE_TAG: bundle-v1          # PLACEHOLDER until the data release exists
+
+jobs:
+  base:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    outputs:
+      s1: ${{ steps.plan.outputs.s1 }}
+      s2: ${{ steps.plan.outputs.s2 }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/ci/setup.sh core
+      - name: bundle, hashes, plan
+        id: plan
+        run: |
+          mkdir -p out
+          scripts/ci/fetch_bundle.sh
+          scripts/verify_hashes.sh all
+          python3 -I scripts/ci/plan.py lean data/times.tsv out/plan lanes=${{ inputs.lanes }} cap=${{ inputs.cap }} | tee out/plan.log
+          if [ "${{ inputs.mode }}" = pilot ]; then echo 's1=${{ inputs.pilot_jobs }}' >> "$GITHUB_OUTPUT"; echo 's2=[]' >> "$GITHUB_OUTPUT";
+          else echo "s1=$(cat out/plan/s1.json)" >> "$GITHUB_OUTPUT"; echo "s2=$(cat out/plan/s2.json)" >> "$GITHUB_OUTPUT"; fi
+      - run: scripts/ci/build_list.sh out/plan/base.txt base core
+      - uses: actions/upload-artifact@v4
+        with:
+          name: base
+          path: |
+            out/oleans-base.tar.zst
+            out/plan
+            out/plan.log
+            out/ledger-base.tsv
+          compression-level: 0
+          overwrite: true
+          retention-days: 14
+
+  theory:
+    if: ${{ inputs.mode == 'full' }}
+    needs: base
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/ci/setup.sh full
+      - uses: actions/download-artifact@v4
+        with: { name: base, path: out/in }
+      - run: |
+          mkdir -p out && cp -r out/in/out/plan out/plan 2>/dev/null || cp -r out/in/plan out/plan
+          zstd -dc out/in/oleans-base.tar.zst | tar -xf -
+          scripts/ci/fetch_bundle.sh   # theory modules are all in git; the bundle is fetched only so that file layout and hashes are uniform
+          scripts/ci/theory.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: oleans-theory
+          path: |
+            out/oleans-theory.tar.zst
+            out/ledger-theory.tsv
+          compression-level: 0
+          overwrite: true
+          retention-days: 14
+
+  s1:
+    needs: base
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        job: ${{ fromJSON(needs.base.outputs.s1) }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/ci/setup.sh core
+      - uses: actions/download-artifact@v4
+        with: { name: base, path: out/in }
+      - name: unpack base, fetch the shard sources of this job, compile
+        run: |
+          mkdir -p out && cp -r out/in/out/plan out/plan 2>/dev/null || cp -r out/in/plan out/plan
+          zstd -dc out/in/oleans-base.tar.zst | tar -xf -
+          cut -f2 out/plan/s1/job${{ matrix.job }}.tsv | sort -u > out/job-modules.txt
+          scripts/ci/fetch_bundle.sh out/job-modules.txt
+          scripts/ci/job.sh s1 ${{ matrix.job }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logs-s1-${{ matrix.job }}
+          path: |
+            out/logs
+            out/ledger-s1-*.tsv
+          overwrite: true
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oleans-s1-${{ matrix.job }}
+          path: |
+            out/oleans-s1-${{ matrix.job }}.tar.zst
+            out/ledger-s1-${{ matrix.job }}.tsv
+          compression-level: 0
+          overwrite: true
+          retention-days: 14
+
+  s2:
+    if: ${{ inputs.mode == 'full' && needs.base.outputs.s2 != '[]' }}
+    needs: [base, s1]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJSON(needs.base.outputs.s2) }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/ci/setup.sh core
+      - uses: actions/download-artifact@v4
+        with: { name: base, path: out/in }
+      - run: |
+          mkdir -p out && cp -r out/in/out/plan out/plan 2>/dev/null || cp -r out/in/plan out/plan
+          zstd -dc out/in/oleans-base.tar.zst | tar -xf -
+          scripts/ci/get_needs.sh ${{ matrix.job }}
+          cut -f2 out/plan/s2/job${{ matrix.job }}.tsv | sort -u > out/job-modules.txt
+          scripts/ci/fetch_bundle.sh out/job-modules.txt
+          scripts/ci/job.sh s2 ${{ matrix.job }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oleans-s2-${{ matrix.job }}
+          path: |
+            out/oleans-s2-${{ matrix.job }}.tar.zst
+            out/ledger-s2-${{ matrix.job }}.tsv
+          compression-level: 0
+          overwrite: true
+          retention-days: 14
+
+  final:
+    if: ${{ inputs.mode == 'full' && !cancelled() && !failure() }}
+    needs: [base, theory, s1, s2]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/ci/setup.sh full
+      - uses: actions/download-artifact@v4
+        with: { name: base, path: out/in }
+      - uses: actions/download-artifact@v4
+        with: { name: oleans-theory, path: out/in }
+      - name: unpack everything (one tar at a time, to bound disk), audit, assemble, controls, axioms
+        run: |
+          mkdir -p out && cp -r out/in/out/plan out/plan 2>/dev/null || cp -r out/in/plan out/plan
+          scripts/ci/fetch_bundle.sh
+          for t in out/in/oleans-base.tar.zst out/in/oleans-theory.tar.zst; do zstd -dc "$t" | tar -xf -; rm "$t"; done
+          for id in $(python3 -I -c "import json;print(' '.join(map(str,json.load(open('out/plan/s1.json')))))"); do
+            gh run download "$GITHUB_RUN_ID" -n "oleans-s1-$id" -D out/in/x && zstd -dc out/in/x/oleans-s1-$id.tar.zst | tar -xf - && mv out/in/x/ledger-s1-$id.tsv out/in/ && rm -rf out/in/x; done
+          for id in $(python3 -I -c "import json;print(' '.join(map(str,json.load(open('out/plan/s2.json')))))"); do
+            gh run download "$GITHUB_RUN_ID" -n "oleans-s2-$id" -D out/in/x && zstd -dc out/in/x/oleans-s2-$id.tar.zst | tar -xf - && mv out/in/x/ledger-s2-$id.tsv out/in/ && rm -rf out/in/x; done
+          df -h .
+          scripts/ci/final.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: result
+          path: |
+            out/ledger-*.tsv
+            out/axioms.txt
+            out/ctl/ctl.log
+            out/logs/keep-*.log
+          overwrite: true
+          retention-days: 30

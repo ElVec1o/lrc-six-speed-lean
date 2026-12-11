@@ -1,0 +1,11 @@
+name = "LRSpectrumFull"
+# No defaultTargets: never run a bare `lake build` here (15,000 modules). CI compiles module by module with `lean -o`.
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.30.0"
+
+[[lean_lib]]
+name = "LRSpectrumFull"
+roots = ["LRSpectrumFull.Sext6.Gen6.Main"]

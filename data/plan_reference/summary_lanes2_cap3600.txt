@@ -1,0 +1,7 @@
+units 15438  (reps 4122, top nodes 40)  total measured cpu 63.29 h
+base: core 7 + heavy-rep H 10 modules; theory 130 modules (Mathlib); asm 17 modules; Mathlib imports of theory/asm: 43
+heavy reps (cpu > 3000 s): R00026, R00131, R00133, R00282, R00299, R00300, R00317, R00319, R00486, R00584
+stage 1: 32 jobs (30 x 2-lane, 2 x 1-lane); stage 2: 1 jobs
+stage 1 job ETA (busiest lane cpu x 1.6): max 1.58 h, mean 1.55 h, sum of lane-cpu 60.41 h
+stage 2 job ETA: max 0.28 h, jobs [(0, 0.28, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 17, 20, 21, 23, 24, 25, 28])]
+max single-module measured peak RSS in units: 3658 MB

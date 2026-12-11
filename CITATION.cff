@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this software or its results, please cite it as below."
+title: "A kernel-checked classification of six-speed lonely runner sets with maximum loneliness below 1/6"
+authors:
+  - family-names: Bonfioli
+    given-names: Vico
+license: CC-BY-4.0
+version: 0.0.0-draft
+date-released: 2026-12-12
+repository-code: "https://github.com/ElVec1o/lrc-six-speed-lean"
+abstract: "Lean 4 proof (standard axioms only) of Theorem 1.10 of Yi-Gill-Kim-Bu (arXiv:2610.40694v3): the classification of primitive six-speed sets with ML < 1/6. DRAFT: not released, no DOI."
