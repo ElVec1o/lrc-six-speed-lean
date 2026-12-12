@@ -24,6 +24,7 @@ kw = dict(a.split('=') for a in sys.argv[4:])
 LANES = int(kw.get('lanes', 2)); CAP = float(kw.get('cap', 7200)); HEAVY = float(kw.get('heavy', 3000))
 SLOW = float(kw.get('slow', 1.6)); MEMCUT = int(kw.get('memcut', 2800))
 ROOT = 'LRSpectrumFull.Sext6.Gen6.Main'
+ROOT2 = 'LRSpectrumFull.Sext6.Gen6.Cor62.Cor62Final'   # Conjecture 6.2 corollary, added 2026-12-12; imports Main, so it is an asm module
 P = 'LRSpectrumFull.Sext6.Gen6.'
 
 
@@ -39,7 +40,7 @@ def imports(path):
         break
     return out
 
-G = {}; ext = set(); st = [ROOT]
+G = {}; ext = set(); st = [ROOT, ROOT2]
 while st:
     m = st.pop()
     if m in G: continue

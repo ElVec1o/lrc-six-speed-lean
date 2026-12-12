@@ -47,15 +47,18 @@ scripts/ci/build_list.sh out/plan/asm.txt final mathlib
 scripts/ci/ctl.sh
 cat > out/Axioms.lean <<'LEAN'
 import LRSpectrumFull.Sext6.Gen6.Main
+import LRSpectrumFull.Sext6.Gen6.Cor62.Cor62Final
 #check @thm_1_10_uncond
+#check @cor_6_2_odd_den
 #print axioms thm_1_10_uncond
 #print axioms gen6_final_uncond
 #print axioms Gen6.checked6
+#print axioms cor_6_2_odd_den
 LEAN
 cd lean
 LEAN_PATH="$PWD/.lake/build/lib/lean:$(lake env printenv LEAN_PATH)" "$(lake env which lean)" ../out/Axioms.lean | tee ../out/axioms.txt
-for t in thm_1_10_uncond gen6_final_uncond Gen6.checked6; do
+for t in thm_1_10_uncond gen6_final_uncond Gen6.checked6 cor_6_2_odd_den; do
   grep -q "'$t' depends on axioms: \[propext, Classical.choice, Quot.sound\]" ../out/axioms.txt
 done
 ! grep -qi "sorry" ../out/axioms.txt
-echo "FINAL PASS: Theorem 1.10 (six speeds) with standard axioms only"
+echo "FINAL PASS: Theorem 1.10 (six speeds) and its corollary cor_6_2_odd_den (Conjecture 6.2: odd denominators) with standard axioms only"

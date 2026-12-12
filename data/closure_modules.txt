@@ -51,6 +51,8 @@ LRSpectrumFull.Sext6.Gen5.TopSound
 LRSpectrumFull.Sext6.Gen5.Ub5
 LRSpectrumFull.Sext6.Gen6.AsmF6
 LRSpectrumFull.Sext6.Gen6.Check6
+LRSpectrumFull.Sext6.Gen6.Cor62.Cor62
+LRSpectrumFull.Sext6.Gen6.Cor62.Cor62Final
 LRSpectrumFull.Sext6.Gen6.FableP.Bordered
 LRSpectrumFull.Sext6.Gen6.FableP.Enum
 LRSpectrumFull.Sext6.Gen6.FableP.Level
@@ -115,6 +117,7 @@ LRSpectrumFull.Sext6.Gen6.LaneB.RepKid6
 LRSpectrumFull.Sext6.Gen6.LaneB.RepStep6
 LRSpectrumFull.Sext6.Gen6.LaneB.Sound6L
 LRSpectrumFull.Sext6.Gen6.LaneB.Spor6
+LRSpectrumFull.Sext6.Gen6.LaneB.Spor6Val
 LRSpectrumFull.Sext6.Gen6.LaneB.Surv3Comp6
 LRSpectrumFull.Sext6.Gen6.LaneB.UbGen6
 LRSpectrumFull.Sext6.Gen6.Main
@@ -15582,6 +15585,7 @@ LRSpectrumFull.Sext6.Stage1.ClsA
 LRSpectrumFull.Sext6.Stage1.ClsB
 LRSpectrumFull.Sext6.Stage1.Final
 LRSpectrumFull.Sext6.Stage1.L147
+LRSpectrumFull.Sext6.Stage1.SetForm
 LRSpectrumFull.Sext6.Stage1.Statement
 LRSpectrumFull.Sext6.Stage1.TentAB
 LRSpectrumFull.Sext6.Stage1.Tri
