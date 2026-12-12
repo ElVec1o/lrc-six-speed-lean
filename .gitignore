@@ -11,4 +11,6 @@ STATUS.md
 lean/.lake/
 lean/LRSpectrumFull/Sext6/Gen6/Shards/R*.lean
 .DS_Store
-paper/
+paper/*
+!paper/main.tex
+!paper/main.pdf

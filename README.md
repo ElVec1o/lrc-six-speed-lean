@@ -1,7 +1,7 @@
 # Six-speed lonely runner classification (ML < 1/6) in Lean 4
 
 2026-12-12. Author: Vico Bonfioli. Licence: CC-BY-4.0 (`LICENSE.md`). Not peer reviewed.
-**Status: verified end to end and rebuilt from scratch on GitHub Actions** (run 48959171631, 2026-12-12, commit `0c60d6d`, all 36 jobs green): all 15,578 modules built once in that run, sources and oleans match their pinned hashes, both negative controls rejected, and the axioms of the final theorems are exactly `propext`, `Classical.choice`, `Quot.sound`. Summary: `build-record/ci_run_48959171631_final_job_2026-12-12.txt`. A short paper describing the proof is in preparation and is not part of this release.
+**Status: verified end to end and rebuilt from scratch on GitHub Actions** (run 48959171631, 2026-12-12, commit `0c60d6d`, all 36 jobs green): all 15,578 modules built once in that run, sources and oleans match their pinned hashes, both negative controls rejected, and the axioms of the final theorems are exactly `propext`, `Classical.choice`, `Quot.sound`. Summary: `build-record/ci_run_48959171631_final_job_2026-12-12.txt`. A short paper describing the proof, its costs and the CI rebuild is in `paper/` (`main.pdf`, source `main.tex`; not peer reviewed).
 
 ## What is proved
 

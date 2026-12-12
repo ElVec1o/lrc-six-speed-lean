@@ -1,0 +1,183 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.6cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+
+\usepackage[hidelinks]{hyperref}
+
+\sloppy\emergencystretch=4em
+\newtheorem{theorem}{Theorem}
+\theoremstyle{definition}
+\newtheorem{remark}{Remark}
+\newcommand{\ML}{\operatorname{ML}}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\chk}[1]{\textbf{[CHECK: #1]}}
+
+\title{A kernel-checked classification of six-speed lonely runner sets\\ with maximum loneliness below $1/6$}
+\author{Vico Bonfioli}
+\date{Draft of 12 December 2026 (not peer reviewed; not yet released)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+For positive integers $v_1,\dots,v_n$ let $\ML(v)=\max_{t\in\R}\min_i\|v_it\|$, where $\|x\|$ is the distance from $x$ to the nearest integer.
+Yi, Gill, Kim and Bu (arXiv:2610.40694v3, Theorem~1.10) classify the primitive sets of six distinct positive integers with $\ML<1/6$:
+three infinite families and nine further sets. Together with the values of $\ML$ on the three families and on the nine sets, this implies Conjecture~6.2 of Cordella (arXiv:2609.03444), that all denominators are odd; the final assembly of that corollary is not formalised here. We give a Lean~4 proof of the classification, in the form of an equivalence for the project's definition of $\ML$,
+with only the three standard axioms \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound} (no \texttt{sorry}, no \texttt{native\_decide}).
+The proof follows the search tree of the paper by Yi et al., with the soundness of every pruning test proved in Lean against an abstract certificate interface and the certificate itself
+(15{,}438 generated modules, 63.3 CPU-hours of kernel time on our machine) checked by the Lean kernel through \texttt{decide +kernel}.
+We describe the architecture, the measured costs, and a continuous-integration design for a from-scratch rebuild on free runners. A full run of that rebuild (GitHub Actions run 48959171631, 12 December 2026, 36 jobs, about 5.6 hours of wall time) built all 15{,}578 modules once, matched all pinned hashes, rejected two negative controls and printed the three standard axioms for the final theorems and for the odd-denominator corollary of Cordella's Conjecture~6.2.
+\end{abstract}
+
+\section{Result}\label{sec:result}
+
+Let \texttt{ML v} be the project's maximum loneliness (\texttt{LRSpectrumFull/MaxLoneliness.lean}: the supremum over $t\in\R$ of $\min_i\|v_it\|$, as a conditional supremum in $\R$), and
+\texttt{Primitive v} the statement that no integer $d>1$ divides every entry. The Lean theorem is
+{\footnotesize\begin{verbatim}
+theorem thm_1_10_uncond (v : Fin 6 -> Int) (hpos : forall i, 0 < v i)
+    (hinj : Function.Injective v) (hprim : Sext6.Primitive v) :
+    ML v < 1/6 <-> Gen6.Fidelity.Thm110List v
+\end{verbatim}}
+where \texttt{Thm110List v} says that $v$ is a reordering of one of
+\begin{enumerate}
+\item[(a)] $\{1,2,3,4,5,6s\}$, $s\ge 1$;
+\item[(b)] $\{1,3,4,5,9,6s\}$, $s\ge 1$;
+\item[(c)] $\{|A|,|B|,|A+B|,|2A+B|,|3A+B|,|3A+2B|\}$ for coprime integers $A,B$ with all six entries nonzero and $6$ dividing none of
+$A-B,\ 2A-B,\ A-2B,\ A-3B,\ 2A-3B,\ A-4B$;
+\item[(d)] one of the nine sets $\{1,2,5,6,7,8\}$, $\{2,5,6,8,10,11\}$, $\{1,4,5,6,7,22\}$, $\{1,2,3,5,8,18\}$, $\{2,3,5,6,8,11\}$, $\{2,5,6,7,8,11\}$, $\{1,3,4,5,18,46\}$, $\{1,3,4,5,7,24\}$, $\{1,4,5,6,7,33\}$.
+\end{enumerate}
+This is Theorem~1.10 of \cite{YGKB} (classification part), verbatim up to the encoding of ``set of six distinct positive integers'' as an injective function \texttt{Fin 6 -> Int}
+with positive values and ``reordering'' as a permutation of \texttt{Fin 6}. The same development proves the non-primitive form
+(\texttt{gen6\_final\_uncond}: for nonzero entries of pairwise distinct absolute value, ``not lonely at $1/6$'' holds iff $|v|$ is a positive multiple of a reordering of (a)--(d)); the fidelity file
+\texttt{Sext6/Gen6/LaneB/Fidelity6.lean} proves that the two forms and the real-analysis definition of non-loneliness agree.
+
+\paragraph{What is not claimed.}
+(i) The statement on the values, namely that the values of $\ML$ below $1/6$ are exactly $(P-1)/(6P)$ with $P\ge7$, $\gcd(P,6)=1$, is not part of \texttt{thm\_1\_10\_uncond}.
+Its ingredients on the three families (the value of $\ML$ on (a), (b) and the value $(P-1)/(6P)$ on (c), with $P\ge 11$ and $P\equiv\pm1\pmod 6$) are Lean theorems of Stage~I (\S\ref{sec:arch}),
+but the corollary ``all values below $1/6$ have this form'' is not formalised here. (ii) Nothing is claimed for $n\ne6$ beyond the machinery shared with the five-speed development.
+(iii) The from-scratch rebuild was run by us, in a repository we control, on GitHub-hosted runners; it is public and can be rerun (\S\ref{sec:ci}), but it has not been reproduced by anyone else.
+(iv) The Rust producer of the certificate is untrusted and is not proved; only the Lean kernel's verdict on the generated modules matters.
+
+\section{Architecture of the proof}\label{sec:arch}
+
+We follow \cite{YGKB}, \S14, where the search of the five-speed paper \cite{B5} is run for $n=6$ with a sharper pruning test. The Lean development is organised in four layers.
+
+\paragraph{Layer 0: definitions and fidelity.} \texttt{Lonely6 v} is $\exists t\in\R,\ \forall i,\ 1/6\le\|v_it\|$; \texttt{Exc6 v} is the explicit exceptional set (a)--(d) up to a positive integer multiple and permutation;
+\texttt{Adm6 v} says that entries are nonzero with pairwise distinct absolute values. The main internal statement is
+\texttt{gen6\_final : Checked6 kidExtra6 -> Adm6 v -> (not Lonely6 v <-> Exc6 v)}; \texttt{Fidelity6.lean} converts it into \texttt{thm\_1\_10\_uncond}
+(including $\ML v<1/6\iff\neg\texttt{Lonely6}\,v$ via the attainment of the supremum, and the order and primitivity bookkeeping; the nine sets of (d) are matched to the paper's list by \texttt{decide}).
+
+\paragraph{Layer 1 (Stage I): the families.} Directions ``$\Leftarrow$'': the members of (a)--(d) have $\ML<1/6$.
+For (a) and (b) the tent-plus-floor argument (\texttt{Stage1/TentAB.lean}) gives $\ML(1,2,3,4,5,6s)=s/(6s+1)$, $\ML(1,3,4,5,9,6s)=s/(6s+1)$ for $s\ge2$ and $\ML(1,3,4,5,6,9)=2/13$.
+For (c), \texttt{Stage1/} proves the value $(P-1)/(6P)$ with $P=P(A,B)$ the maximum of four linear forms in $(A,B)$ that depend on the class of $(A,B)$ modulo $6$ (\cite{YGKB}, Theorem~14.8 and Table~2; cf.\ \cite{C}, Theorem~5.3), $P\ge11$ and $P\equiv\pm1\pmod6$.
+The Lean proof does not use the sector forms of the paper's script: for each of the six classes it derives the 36 vertex inequalities from the four table forms linearly and shows that each table form is attained at a triangle vertex; $P\ge11$ is
+a finite check on a box (\texttt{decide +kernel}) after \texttt{omega} confines $(A,B)$ to it. The nine sporadic sets of (d) are shown to have $\ML<1/6$ in \texttt{Gen6/LaneB/Spor6.lean} (theorems \texttt{spor6\_1}--\texttt{spor6\_9}): for each set a rational upper bound $p_n/p_d<1/6$ for $\ML$ is certified by a cover chain checked with \texttt{decide +kernel} (the generic chain lemma \texttt{L5W.chainOK\_spec} of the five-speed development, wrapped by \texttt{ml6\_le\_of\_chain}). The companion file \texttt{Spor6Val.lean} also proves the exact values, for example $\ML(1,2,3,5,8,18)=3/19$ and $\ML(1,2,5,6,7,8)=2/13$, by adding a time witness for the lower bound; it is not needed for the classification. The module \texttt{FoundExc6.lean} is used in the other direction: a found leaf line is, after sorting absolute values, one of the twelve found vectors (\texttt{found12}), hence in \texttt{Exc6}.
+
+\paragraph{Layer 2: the search tree and its soundness.} Direction ``$\Rightarrow$'': if $v$ is admissible and not lonely at $1/6$ then $v\in\texttt{Exc6}$.
+A not-lonely $v$ gives, via the lattice of integer relations $\{m: m\cdot v=0\}$ (rank $5$), a flag of the sublattices cut out by the successive minima-type conditions of a reduced basis. The tree explores flags by their initial segments:
+a \emph{top node} (the first basis vector; level $d=5$; the top tree has $40$ nodes and $513$ data modules), a \emph{rep} (the first two basis vectors, $d=4$; $4{,}122$ of them), a depth-$3$ \emph{node} ($d=3$; $120{,}894$) and a \emph{leaf} ($d=2$; $322{,}134$), each level
+with explicit integer boxes, an ellipsoid bound with constants $C_t=\sum_{j<t}(4/3)^j$, a Korkine--Zolotarev-type test, gcd/primitivity tests, the R and R$^+$ tests and ball tests that kill children, and at the leaves a witness time $t=a/q$ with $q\le 6\,\mathrm{dist}(v a,q)$ or a critical leaf.
+Of the leaves, $96$ are \emph{critical}: they fall into three classes that are exactly the lines of the three families (a), (b), (c) ($36+12+48$ by exact identification, \texttt{crit6}). Twelve vectors are \emph{found} (nine sporadic, $\{1,\dots,6\}$, $\{1,3,4,5,9,12\}$, $\{1,3,4,5,9,18\}$).
+The Lean soundness proofs are organised around one generic level structure \texttt{LFacts} (rows orthogonal to the earlier basis vectors, determinant, adjugate, bordered Gram minor) from which the ellipsoid, R$^+$, Korkine--Zolotarev, primitivity and descent facts follow for every level
+(\texttt{FableP/Level*.lean}, \texttt{LaneB/*6.lean}, \texttt{LaneA/*6.lean}). The three analytic obligations of the tree are Lean theorems:
+\texttt{HTopNode} (a flag through a checked top node reaches a listed rep), \texttt{HRepStep} (a flag through a checked rep has a class listed in a slice) and \texttt{HKid} (children are dead, non-admissible, critical, leaves, or lead to nodes).
+Soundness is proved \emph{against a data-free interface}: \texttt{Checked6 extra} is an existential statement over the list of rep headers and the per-rep certificate; \texttt{gen6\_of\_checked'} proves the classification from any witness.
+Vacuity of the interface is controlled by \texttt{Controls6.lean} (\S\ref{sec:verif}).
+
+\paragraph{Layer 3: the certificate and the fast path.} \texttt{Checked6} is discharged by \texttt{Shards.Checked}, which assembles the per-rep seals \texttt{Gen6.C.R$i$.done0 : RepDoneF0 (h1,h2)} (\texttt{SealedF.lean}) in $14$ group modules \texttt{G00}--\texttt{G13}, and the top tree (\texttt{TopData/}).
+Each rep $i$ is a chain of generated modules: \texttt{R$i$H} (header and the theorem \texttt{top}), \texttt{R$i$W$k$} (slices and child chunks, each a \texttt{decide +kernel} theorem on an integer box of at most a few thousand points), and \texttt{R$i$A}
+(assembly: \texttt{rep\_ok}, \texttt{done0}); $56$ large assemblies are split into $337$ sub-assemblies \texttt{R$i$A\_$j$}. The kernel does not evaluate the specification of the tests but the integer-only form \texttt{keepF}
+over precomputed ``fast records'' (\texttt{mkNF}, evaluated line by line with Horner's rule); \texttt{FastC6Eq} and \texttt{LineEq6}/\texttt{LineGen} prove that the fast test agrees with the specification, and
+all derived data (Gram matrix, adjugate, determinants, bordered minors, right inverses, weights, the fast records) are recomputed and re-verified inside the kernel, so that nothing the converter computes is trusted.
+A SWAR (bit-packed whole-box) variant of the box check was developed and proved for the experimental lane, but it is not used in the final certificate.
+
+\paragraph{Shared with the five-speed development.} The flag machinery (\texttt{Gen5.Flag} and the leaf lemmas) is reused from the five-speed classification \cite{B5}. The five-speed classification theorem itself (\texttt{gen5\_iff}) is \emph{not} in the import closure of \texttt{thm\_1\_10\_uncond}.
+
+\section{Verification}\label{sec:verif}
+
+\paragraph{Axioms.} The final module \texttt{Sext6/Gen6/Main.lean} (the file used in the development tree under the name \texttt{Gen6/Tmp/AxPhase2.lean}) prints
+{\footnotesize\begin{verbatim}
+'Gen6.checked6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gen6.gen6_final' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gen6.Fidelity.thm_1_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'gen6_final_uncond' depends on axioms: [propext, Classical.choice, Quot.sound]
+'thm_1_10_uncond' depends on axioms: [propext, Classical.choice, Quot.sound]
+\end{verbatim}}
+(log of 2026-12-11 in the development tree; Lean 4.30.0, Mathlib at \texttt{c5ea0035}, tag \texttt{v4.30.0}). A search with comments and strings stripped finds no \texttt{sorry}, \texttt{native\_decide}, \texttt{axiom}, \texttt{unsafe}, \texttt{implemented\_by} or \texttt{extern} in the $668$ tracked files (\texttt{scripts/local/scan\_forbidden.py}), and a plain search finds none of \texttt{sorry}, \texttt{native\_decide}, \texttt{axiom} in the shard sources. The kernel-level statement is the axiom list above.
+
+\paragraph{The measured build.} The import closure of the main theorem has $15{,}592$ modules ($15{,}438$ certificate units, $7$ core modules, $130$ theory modules that need Mathlib, $17$ assembly modules). Table~\ref{tab:cost} gives the measured kernel cost of the units in the local run of 2026-12-10/11
+(\texttt{lean -o}, one process per module, shared Apple-silicon machine under load; ``cpu'' is process CPU time, so wall times in the file of record are larger).
+\begin{table}[h]\centering
+\begin{tabular}{lrrrr}
+\toprule
+class & modules & cpu (h) & wall (h, loaded) & max RSS (MB)\\
+\midrule
+rep header \texttt{R$i$H} & 4{,}122 & 12.11 & 15.43 & 858\\
+rep work \texttt{R$i$W$k$} & 6{,}344 & 44.22 & 56.80 & 2{,}358\\
+rep assembly \texttt{R$i$A}, \texttt{A\_$j$} & 4{,}459 & 4.45 & 7.08 & 2{,}621\\
+top tree \texttt{TopData/N*} & 513 & 2.51 & 5.45 & 3{,}658\\
+\midrule
+units & 15{,}438 & 63.29 & 84.76 & 3{,}658\\
+\bottomrule
+\end{tabular}
+\caption{Measured cost of the certificate units (file \texttt{data/times.tsv}). The three heaviest reps are R00026 (6.3 cpu-h), R00319 (3.9) and R00317 (2.7).}\label{tab:cost}
+\end{table}
+Phase~2 was run on 12 December 2026 (driver log \texttt{p2.log}, 00:02--00:10): the 14 group modules \texttt{G00}--\texttt{G13} and \texttt{Checked}, built one after another with \texttt{lean -o}, took about $7.6$ minutes wall time ($141$\,s and $183$\,s for \texttt{G00} and \texttt{G01}, under $50$\,s for each other module) and $\approx 5.4$ cpu-minutes of user time, with peak resident memory $3.5$\,GB (\texttt{G00}), $3.4$\,GB (\texttt{G01}) and $3.7$\,GB (\texttt{Checked}); \texttt{Controls6} took a further $11$\,s ($3.0$\,GB), \texttt{TopData.All} $9$\,s ($1.8$\,GB), and the axiom check (file \texttt{AxPhase2.lean}), which imports the whole closure in one process, $8$\,s with a peak of $5.1$\,GB.
+The $63.3$ cpu-hours (user time per module, file \texttt{data/times.tsv}, restricted to the $15{,}438$ units) therefore do \emph{not} include the phase~2 modules, the $7$ core modules and the $130$ theory modules that need Mathlib (built through \texttt{lake}; no per-module time was recorded). The file has $96$ further rows ($0.94$ cpu-h, modules outside the closure), which bring the sum over all rows to $64.2$ cpu-h and are not counted. We have not checked whether re-queued or restarted attempts of a module are counted in the file.
+The certificate sources occupy $660$\,MB ($14{,}925$ shard files, bundle pinned file by file by \texttt{data/bundle.sha256}); the other $667$ files of the closure ($23$\,MB, $227{,}000$ lines including the generated top data) are in the repository.
+
+\paragraph{Provenance of the generated modules.} The shard sources of record are the files on disk; $14{,}532$ of the $14{,}925$ are byte-identical to the output of converter version~9 on the certificate files, the remaining $393$ are the $56$ re-split assemblies plus their $337$ sub-assemblies, produced by a post-processing script.
+We have verified by re-running the converter that the headers \texttt{R$i$H} regenerate identically (checked on rep~3); we could not reproduce the packing of the work modules \texttt{R$i$W$k$} with the command-line parameters at hand, so
+\emph{byte-level regeneration of the shards from the certificate files is not claimed}. This does not affect the verdict, which depends on the kernel check of the files that are hashed and released, and not on how they were produced.
+
+\paragraph{Controls.} Soundness is proved for every witness of \texttt{Checked6}, so the only risk of vacuity is a degenerate witness. \texttt{Controls6.lean} shows that the degenerate witnesses are rejected: with $\texttt{repH}=[\,]$ a node passes only if it has no children;
+real node~1 passes with the real \texttt{repH} and fails with $[\,]$; replacing the real fate of a top node by the root fate fails; \texttt{RepDone} forces a genuine checked header (lengths, primitive $h_1$, $h_1\perp b$, $D>0$).
+For the certificate, the CI design (\S\ref{sec:ci}) mutates the smallest rep: a changed header entry must make \texttt{top} (\texttt{decide +kernel}) false (run locally, 2026-12-12: rejected with ``\texttt{decide} proved that the proposition \ldots\ is false''), and a changed slice list must make the unmodified assembly fail (not yet run).
+For Stage~I, the Lean file \texttt{NegControls.lean} and a Rust oracle test that all $96$ single-coefficient mutations of Table~2 are refuted on the box $|A|,|B|\le30$; the Rust oracle also reproduces the list of the paper up to speed $200$ ($33+33+1{,}011-1=1{,}076$ sets from the three families, $1{,}085$ with the nine sporadic sets).
+A direct enumeration of (a)--(d) with all entries at most $200$ (a short script, \texttt{private/logs/gen6/paperchecks/count200.py}, not part of the Lean proof) gives $33$, $33$ and $1{,}011$ sets for (a), (b), (c) and $9$ for (d). The set $\{1,3,4,5,6,9\}$ lies on two families, namely (b) with $s=1$ and (c) with $(A,B)=(1,3)$ (the six conditions of (c) give $-2,-1,-5,-8,-7,-11$, none divisible by $6$), and this is the only coincidence. Hence the union has $33+33+1{,}011-1=1{,}076$ sets, and $1{,}085$ with (d). Our reading is that a total of $66+1{,}011+9=1{,}086$, if it is the sum of the family counts, counts this set twice; we have not re-read that count in the source.
+
+\section{From-scratch rebuild on free runners (design)}\label{sec:ci}
+
+The repository carries a GitHub Actions workflow (\texttt{.github/workflows/sixspeed-kernel-check.yml}) modelled on the N$_6$ check of our Rifford repository. Jobs:
+\begin{enumerate}
+\item \emph{base}: toolchain only; fetch and hash-check the shard bundle; compute the plan from the import graph (\texttt{scripts/ci/plan.py}); compile the $7$ core modules and the headers of the $10$ heaviest reps; upload the plan and oleans.
+\item \emph{theory}: prebuilt Mathlib (\texttt{lake exe cache get}); compile the $130$ theory modules sequentially.
+\item \emph{stage 1}: a matrix of 32 jobs (default $2$ lean processes each, planned at $3{,}600$ cpu-s per lane, estimated at $1.6\times$ the measured cpu time $=1.6$\,h per job); every module is hash-checked against the pinned hash, compiled once with \texttt{lean -o}
+with \texttt{LEAN\_PATH} equal to our build directory (the units need no Mathlib), and recorded in a ledger with its source and olean hashes, wall time and peak RSS.
+\item \emph{stage 2}: one job for the assemblies of the ten heavy reps that stage 1 compiled in pieces.
+\item \emph{final}: unpack all oleans, audit the ledger (every module exactly once, in this run, hashes equal the pinned ones and the olean on disk is the one hashed), compile the $17$ assembly modules, run the negative controls and print the axioms from a separate file.
+\end{enumerate}
+The planned totals were $63.3$ cpu-h of units, so $\approx 50$ runner-hours in stage 1 and $\approx 6$ hours of wall time on an assumed $1.6\times$ slowdown. \textbf{Result.} GitHub Actions run 48959171631 (12 December 2026, workflow \texttt{sixspeed-kernel-check}, mode \texttt{full}, commit \texttt{0c60d6d}, hosted runners \texttt{ubuntu-24.04}) succeeded in all 36 jobs. Wall time was about 5 h 35 min: the base job about 2 h 15 min, the theory job and the 32 stage-1 jobs in parallel, then stage 2 and the final job. The ledger lists all 15{,}578 modules, each built once in this run; every source hash equals the pinned one, every olean equals the checked one, and the largest single-module peak memory among units, core and theory modules was 4{,}742 MB (assembly modules: up to 7{,}775 MB). The two negative controls were rejected (``proved that the proposition'' for C1, an error for C2). The final job printed that \texttt{thm\_1\_10\_uncond}, \texttt{gen6\_final\_uncond}, \texttt{Gen6.checked6} and \texttt{cor\_6\_2\_odd\_den} depend only on \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}. The summary of the final job is in the repository (\texttt{build-record/}). An earlier full run (48914367815, commit \texttt{66d8474}), without the corollary, also succeeded. Two earlier attempts failed or were cancelled for configuration reasons: a pilot cancelled by an overly short job time limit (240 minutes), and a first full run in which the theory job failed because three scripts lacked the executable bit; both were our mistakes and were fixed before the runs above.
+\emph{Lesson from the N$_6$ run.} The N$_6$ data modules were written in Lean's \texttt{module} form with private data that CI deletes, and the axiom check then had to be a \texttt{module} file. The six-speed files are ordinary (non-\texttt{module}) files whose oleans are complete, so the plain importer is correct here; the script \texttt{verify\_hashes.sh}
+fails if a closure file is ever in \texttt{module} form.
+
+\section{Limitations}
+The from-scratch rebuild was run by us and has not been independently reproduced. The final import of the closure needs about $5$\,GB of memory in one process (largest single-module peak among units, core and theory modules: $4{,}742$\,MB; the assembly modules of the final job peaked at $7{,}775$\,MB for the last one, \texttt{Cor62Final}). The theory modules were not timed individually.
+The classification is for the formal definitions above; whoever relies on it should read \texttt{Thm110List}, \texttt{ML} and \texttt{Primitive} (about 40 lines). The producer of the certificate and the converters are not verified. The values statement of \cite{YGKB} is not covered (\S\ref{sec:result}).
+
+\section{Relation to earlier and concurrent work}
+The classification is due to Yi, Gill, Kim and Bu \cite{YGKB}, Theorem~1.10, whose proof is computer-assisted on paper; the classification, together with the values of $\ML$ on the three families and on the nine sets, implies Conjecture~6.2 of Cordella \cite{C} (all denominators are odd); the values on the families are Lean theorems of Stage~I and the exact values of the nine sets are in \texttt{Spor6Val.lean}, but the final assembly is not formalised here. Cordella determined the three critical subtori (his Theorem~3.7) and the nine sets (his Table~2), proved the statement outside an undetermined finite set, and proposed this formalisation as a target.
+The method is the one of our five-speed classification \cite{B5}, which \cite{YGKB} acknowledge and run for $n=6$ with a sharper pruning test.
+To our knowledge, other computer-assisted treatments of the same classification exist or have been announced. We have not read them and make no priority claim relative to them. A Zenodo record by Rolling Bear, ``Primitive six-speed spectra below one sixth'' (version 2.1, 30 November 2026, DOI 10.5281/zenodo.24688489), describes a computer-assisted classification of primitive six-element sets with $\ML<1/6$ into three critical families and nine exceptions; from its public description we cannot tell whether it is machine-checked. Jones \cite{J} has a Lean development on exact maxima and prime obstructions for lonely runners, which certifies the values of the nine sets but, to our knowledge, not the classification. A further computer-assisted claim by another author has no public reference that we can cite, and we leave it unnamed. To our knowledge, when this work started there was no complete formalisation of the classification
+(private communication, F.~Cordella, 9 December 2026, quoted with his consent) A web search on 12 December 2026 found no Lean or other proof-assistant formalisation of the six-speed classification besides the one cited above; this is a search, not a systematic survey.
+What this paper adds is therefore a kernel-checked proof of a result claimed elsewhere, together with the certificate pipeline and its cost, not a new classification.
+
+\section*{AI disclosure}
+The Lean development, the Rust search and converters, the CI scripts and the first draft of this text were produced by Claude models (Anthropic) working as agents in the author's repository under his direction; the author set the goals and decisions and takes responsibility for the claims. The 15{,}198 generated certificate modules were read by no human; the statement files (\texttt{Main}, \texttt{Fidelity6}, \texttt{MaxLoneliness}, \texttt{NearestInteger}, \texttt{Statement}) were read by F.~Cordella, who also checked the committed hashes and the absence of \texttt{sorry}, \texttt{native\_decide}, \texttt{axiom}, \texttt{unsafe}, \texttt{implemented\_by} and \texttt{extern} outside comments; the author did not read the Lean sources line by line.
+Every mathematical statement of the paper is either a Lean theorem checked by the kernel or marked as the claim of a cited source. The Lean kernel, not the author or the models, is the referee of the proof.
+
+\section*{Acknowledgements}
+Francesco Cordella suggested this target, offered the exhaustive lists up to speed $300$ as a test oracle, and checked the list of the theorem independently up to speed $300$, with the help of Claude (Anthropic). The method is that of \cite{YGKB} and \cite{B5}.
+
+\begin{thebibliography}{9}
+\bibitem{YGKB} H.~Yi, K.~Gill, R.~Kim, B.~Bu, \emph{Barely lonely runners: four to seven speeds and short odd relations}, arXiv:2610.40694v3 (3 Dec 2026).
+\bibitem{C} F.~Cordella, \emph{Odd denominators in the Lonely Runner spectrum for six speeds}, arXiv:2609.03444 (v1 3 Sep 2026, v2 8 Sep 2026); no journal reference is listed on the arXiv page.
+\bibitem{J} J.~D.~Jones, \emph{Exact maxima and prime obstructions for lonely runners}, Lean formalisation (2026), github.com/JD-Jones-ASES/cl-lean.
+\bibitem{B5} V.~Bonfioli, \emph{The five-speed lonely runner spectrum below $1/5$: a kernel-checked proof}, Zenodo (software), version 1.0.2, 22 November 2026, DOI 10.5281/zenodo.24443755 (concept DOI 10.5281/zenodo.24358071).
+\bibitem{N6} V.~Bonfioli, $N_6=2$ in Rifford's covering problem, Zenodo DOI 10.5281/zenodo.25073908 (CI design reused here).
+\end{thebibliography}
+\end{document}
