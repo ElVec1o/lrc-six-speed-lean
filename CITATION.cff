@@ -5,7 +5,7 @@ authors:
   - family-names: Bonfioli
     given-names: Vico
 license: CC-BY-4.0
-version: 1.0.0
+version: 1.1.0
 date-released: 2026-12-12
 repository-code: "https://github.com/ElVec1o/lrc-six-speed-lean"
-abstract: "Lean 4 proof (standard axioms only) of Theorem 1.10 of Yi-Gill-Kim-Bu (arXiv:2610.40694v3): the classification of primitive six-speed sets with ML < 1/6. DRAFT: not released, no DOI."
+abstract: "Lean 4 proof (standard axioms only) of Theorem 1.10 of Yi-Gill-Kim-Bu (arXiv:2610.40694v3): the classification of primitive six-speed sets with ML < 1/6. Includes the odd-denominator corollary (Cordella Conjecture 6.2) and a green from-scratch CI rebuild (run 48959171631)."

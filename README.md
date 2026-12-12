@@ -1,7 +1,7 @@
 # Six-speed lonely runner classification (ML < 1/6) in Lean 4
 
 2026-12-12. Author: Vico Bonfioli. Licence: CC-BY-4.0 (`LICENSE.md`). Not peer reviewed.
-**Status: full from-scratch kernel rebuild on GitHub Actions pending.** The proof compiled end to end on the development machine (standard axioms only); the public rebuild result and the paper will be added here when available.
+**Status: verified end to end and rebuilt from scratch on GitHub Actions** (run 48959171631, 2026-12-12, commit `0c60d6d`, all 36 jobs green): all 15,578 modules built once in that run, sources and oleans match their pinned hashes, both negative controls rejected, and the axioms of the final theorems are exactly `propext`, `Classical.choice`, `Quot.sound`. Summary: `build-record/ci_run_48959171631_final_job_2026-12-12.txt`. A short paper describing the proof is in preparation and is not part of this release.
 
 ## What is proved
 
@@ -13,13 +13,14 @@
 A primitive set of six distinct positive integers has maximum loneliness `ML < 1/6` iff it is a reordering of
 (a) `{1,2,3,4,5,6s}`, (b) `{1,3,4,5,9,6s}` (`s ≥ 1`), (c) `{|A|,|B|,|A+B|,|2A+B|,|3A+B|,|3A+2B|}` for coprime `A,B`
 with all entries nonzero and 6 dividing none of `A-B, 2A-B, A-2B, A-3B, 2A-3B, A-4B`, or (d) one of nine sporadic sets.
-This is Theorem 1.10 (classification part) of Yi–Gill–Kim–Bu, arXiv:2610.40694v3, and the list part of Cordella's
+This is Theorem 1.10 (classification part) of Yi–Gill–Kim–Bu, arXiv:2610.40694v3; together with the values below it gives Cordella's
 Conjecture 6.2 (arXiv:2609.03444). `ML` is `LRSpectrumFull/MaxLoneliness.lean` (`sSup` of the gap over `t : ℝ`).
 The non-primitive form is `gen6_final_uncond`. Axioms of both: `propext`, `Classical.choice`, `Quot.sound` only
-(no `sorry`, no `native_decide`); log of the development-tree run in `build-record/` (to be added at release).
+(no `sorry`, no `native_decide`); logs in `build-record/`.
 
-**Not proved here:** the statement on the values (all values below 1/6 are `(P-1)/(6P)`, `P ≥ 7`, `gcd(P,6)=1`);
-the Stage I value formulas on the three families are Lean theorems (`Sext6/Stage1/`), the corollary is not assembled.
+`cor_6_2_odd_den` (`lean/LRSpectrumFull/Sext6/Gen6/Cor62/Cor62Final.lean`): for every primitive set `v` of six distinct positive integers with `¬ Lonely6 v` (that is, `ML v < 1/6`), `ML v` is a rational number with odd reduced denominator. This is the content of Cordella's Conjecture 6.2 for six speeds. It is assembled from `thm_1_10_uncond`, the Stage I values on the three families (`(P-1)/(6P)` with `P ≡ ±1 mod 6` for family (c)), the nine sporadic values (`Gen6/LaneB/Spor6Val.lean`) and the invariance of `ML` under reordering. Axioms: `propext`, `Classical.choice`, `Quot.sound` only; checked in the same CI run.
+
+**Not proved here:** the exact form of all values below 1/6 as `(P-1)/(6P)` with `P ≥ 7`, `gcd(P,6)=1` is not stated as one theorem; what is proved is the odd-denominator corollary above, whose proof uses those value formulas family by family.
 The Rust producer and the converters are untrusted (only the kernel's verdict on the hashed Lean files counts).
 
 ## Status
@@ -27,7 +28,7 @@ The Rust producer and the converters are untrusted (only the kernel's verdict on
 | Item | State |
 |---|---|
 | Kernel check in the development tree (2026-12-10/11) | done; 15,592 modules in the closure; 63.3 CPU-h for the 15,438 certificate units |
-| Clean rebuild in this repository (CI) | **not run yet**; workflow and scripts are written, plan generated locally, pilot pending |
+| Clean rebuild in this repository (CI) | **passed**: run 48959171631 (2026-12-12), about 5 h 35 min wall time, 36 jobs; ledger of 15,578 modules built in this run; largest single-module peak 4,742 MB; `FINAL PASS` for `thm_1_10_uncond`, `gen6_final_uncond`, `Gen6.checked6` and `cor_6_2_odd_den`. An earlier run on commit `66d8474` (also green) did not include the corollary |
 | Byte-level regeneration of the shard files from the certificate files | **not claimed** (see `docs/PROVENANCE.md`) |
 
 ## Layout

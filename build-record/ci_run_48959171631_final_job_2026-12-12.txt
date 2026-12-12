@@ -1,0 +1,41 @@
+ledger: all 15578 modules (units, core, theory) built once in this run; sources and oleans match their ledger hashes
+largest single-module peak RSS in this run: 4742 MB
+hashes OK
+[1/18] LRSpectrumFull.Sext6.Gen6.Shards.G00 ok wall=135.69s peak=4066MB
+[2/18] LRSpectrumFull.Sext6.Gen6.Shards.G01 ok wall=171.17s peak=3493MB
+[3/18] LRSpectrumFull.Sext6.Gen6.Shards.G02 ok wall=18.20s peak=1455MB
+[4/18] LRSpectrumFull.Sext6.Gen6.Shards.G03 ok wall=9.79s peak=993MB
+[5/18] LRSpectrumFull.Sext6.Gen6.Shards.G04 ok wall=12.55s peak=1110MB
+[6/18] LRSpectrumFull.Sext6.Gen6.Shards.G05 ok wall=8.23s peak=909MB
+[7/18] LRSpectrumFull.Sext6.Gen6.Shards.G06 ok wall=4.21s peak=714MB
+[8/18] LRSpectrumFull.Sext6.Gen6.Shards.G07 ok wall=2.89s peak=656MB
+[9/18] LRSpectrumFull.Sext6.Gen6.Shards.G08 ok wall=2.78s peak=646MB
+[10/18] LRSpectrumFull.Sext6.Gen6.Shards.G09 ok wall=2.12s peak=614MB
+[11/18] LRSpectrumFull.Sext6.Gen6.Shards.G10 ok wall=1.28s peak=580MB
+[12/18] LRSpectrumFull.Sext6.Gen6.Shards.G11 ok wall=1.57s peak=592MB
+[13/18] LRSpectrumFull.Sext6.Gen6.Shards.G12 ok wall=1.40s peak=583MB
+[14/18] LRSpectrumFull.Sext6.Gen6.Shards.G13 ok wall=0.95s peak=545MB
+[15/18] LRSpectrumFull.Sext6.Gen6.TopData.All ok wall=7.11s peak=1889MB
+[16/18] LRSpectrumFull.Sext6.Gen6.Shards.Checked ok wall=4.88s peak=5995MB
+[17/18] LRSpectrumFull.Sext6.Gen6.Main ok wall=5.57s peak=7758MB
+[18/18] LRSpectrumFull.Sext6.Gen6.Cor62.Cor62Final ok wall=3.37s peak=7775MB
+/*stdin*\            : 27.32%   (  39.7 MiB =>   10.8 MiB, out/oleans-final.tar.zst) 
+BUILD PASS final (18 modules)
+CONTROL C1: rejected as expected (proved that the proposition)
+CONTROL C2: rejected as expected (error)
+CONTROLS PASS
+thm_1_10_uncond : ∀ (v : Fin 6 → ℤ),
+  (∀ (i : Fin 6), 0 < v i) →
+    Function.Injective v → LRSpectrumFull.Sext6.Primitive v → (LRSpectrumFull.ML v < 1 / 6 ↔ Gen6.Fidelity.Thm110List v)
+cor_6_2_odd_den : ∀ (v : Fin 6 → ℤ),
+  (∀ (i : Fin 6), 0 < v i) →
+    Function.Injective v →
+      LRSpectrumFull.Sext6.Primitive v → ¬Gen6L.Lonely6 v → ∃ r, LRSpectrumFull.ML v = ↑r ∧ Odd r.den
+'thm_1_10_uncond' depends on axioms: [propext, Classical.choice, Quot.sound]
+'gen6_final_uncond' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gen6.checked6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'cor_6_2_odd_den' depends on axioms: [propext, Classical.choice, Quot.sound]
+FINAL PASS: Theorem 1.10 (six speeds) and its corollary cor_6_2_odd_den (Conjecture 6.2: odd denominators) with standard axioms only
+##[group]Run actions/upload-artifact@v4
+with:
+  name: result
