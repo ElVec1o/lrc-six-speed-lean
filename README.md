@@ -49,7 +49,7 @@ The Rust producer and the converters are untrusted (only the kernel's verdict on
 
 1. Hashes (needs the bundle unpacked into `lean/`): `scripts/verify_hashes.sh all`.
 2. From-scratch kernel rebuild: GitHub Actions, workflow *sixspeed-kernel-check*, run by hand: mode `pilot` first (one chunk job, calibrates runner speed),
-   then mode `full`. The last job must end with `FINAL PASS` and an `axioms.txt` with the three standard axioms for `thm_1_10_uncond`, `gen6_final_uncond`, `Gen6.checked6`.
+   then mode `full`. The last job must end with `FINAL PASS` and an `axioms.txt` with the three standard axioms for `thm_1_10_uncond`, `gen6_final_uncond`, `Gen6.checked6` and `cor_6_2_odd_den`.
 3. Locally: do **not** run `lake build` on the tree (15,000 modules, one lean worker per core, up to several GB each).
    Compile modules one at a time with `scripts/ci/build_list.sh` and the lists produced by `scripts/ci/plan.py`.
 

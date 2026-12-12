@@ -18,7 +18,7 @@
 
 \title{A kernel-checked classification of six-speed lonely runner sets\\ with maximum loneliness below $1/6$}
 \author{Vico Bonfioli}
-\date{Draft of 12 December 2026 (not peer reviewed; not yet released)}
+\date{12 December 2026 (not peer reviewed; release v1.1.2 of github.com/ElVec1o/lrc-six-speed-lean, concept DOI 10.5281/zenodo.25104312)}
 
 \begin{document}
 \maketitle
@@ -26,8 +26,8 @@
 \begin{abstract}
 For positive integers $v_1,\dots,v_n$ let $\ML(v)=\max_{t\in\R}\min_i\|v_it\|$, where $\|x\|$ is the distance from $x$ to the nearest integer.
 Yi, Gill, Kim and Bu (arXiv:2610.40694v3, Theorem~1.10) classify the primitive sets of six distinct positive integers with $\ML<1/6$:
-three infinite families and nine further sets. Together with the values of $\ML$ on the three families and on the nine sets, this implies Conjecture~6.2 of Cordella (arXiv:2609.03444), that all denominators are odd; the final assembly of that corollary is not formalised here. We give a Lean~4 proof of the classification, in the form of an equivalence for the project's definition of $\ML$,
-with only the three standard axioms \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound} (no \texttt{sorry}, no \texttt{native\_decide}).
+three infinite families and nine further sets. Together with the values of $\ML$ on the three families and on the nine sets, this implies Conjecture~6.2 of Cordella (arXiv:2609.03444), that all denominators are odd. We give a Lean~4 proof of the classification, in the form of an equivalence for the project's definition of $\ML$, and of this odd-denominator corollary,
+both with only the three standard axioms \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound} (no \texttt{sorry}, no \texttt{native\_decide}).
 The proof follows the search tree of the paper by Yi et al., with the soundness of every pruning test proved in Lean against an abstract certificate interface and the certificate itself
 (15{,}438 generated modules, 63.3 CPU-hours of kernel time on our machine) checked by the Lean kernel through \texttt{decide +kernel}.
 We describe the architecture, the measured costs, and a continuous-integration design for a from-scratch rebuild on free runners. A full run of that rebuild (GitHub Actions run 48959171631, 12 December 2026, 36 jobs, about 5.6 hours of wall time) built all 15{,}578 modules once, matched all pinned hashes, rejected two negative controls and printed the three standard axioms for the final theorems and for the odd-denominator corollary of Cordella's Conjecture~6.2.
@@ -55,10 +55,20 @@ with positive values and ``reordering'' as a permutation of \texttt{Fin 6}. The 
 (\texttt{gen6\_final\_uncond}: for nonzero entries of pairwise distinct absolute value, ``not lonely at $1/6$'' holds iff $|v|$ is a positive multiple of a reordering of (a)--(d)); the fidelity file
 \texttt{Sext6/Gen6/LaneB/Fidelity6.lean} proves that the two forms and the real-analysis definition of non-loneliness agree.
 
+The odd-denominator corollary (\texttt{Sext6/Gen6/Cor62/Cor62Final.lean}) is
+{\footnotesize\begin{verbatim}
+theorem cor_6_2_odd_den (v : Fin 6 -> Int) (hpos : forall i, 0 < v i)
+    (hinj : Function.Injective v) (hprim : Sext6.Primitive v)
+    (hnl : not (Lonely6 v)) : exists r : Rat, ML v = (r : Real) /\ Odd r.den
+\end{verbatim}}
+where \texttt{Lonely6} is defined in \S\ref{sec:arch} and $\neg\texttt{Lonely6}\,v\iff\ML v<1/6$ is the Lean theorem \texttt{Gen6.Fidelity.notLonely\_iff\_ML}; \texttt{r.den} is the reduced denominator.
+So every primitive set of six distinct positive integers with $\ML<1/6$ has $\ML$ rational with odd reduced denominator: Conjecture~6.2 of \cite{C} for six speeds.
+The proof (\texttt{Cor62.lean}) applies the forward direction of \texttt{thm\_1\_10\_uncond} and then the Stage~I values on (a), (b), (c) and the exact values of the nine sets of (d) (\S\ref{sec:arch}).
+
 \paragraph{What is not claimed.}
 (i) The statement on the values, namely that the values of $\ML$ below $1/6$ are exactly $(P-1)/(6P)$ with $P\ge7$, $\gcd(P,6)=1$, is not part of \texttt{thm\_1\_10\_uncond}.
 Its ingredients on the three families (the value of $\ML$ on (a), (b) and the value $(P-1)/(6P)$ on (c), with $P\ge 11$ and $P\equiv\pm1\pmod 6$) are Lean theorems of Stage~I (\S\ref{sec:arch}),
-but the corollary ``all values below $1/6$ have this form'' is not formalised here. (ii) Nothing is claimed for $n\ne6$ beyond the machinery shared with the five-speed development.
+but the statement ``all values below $1/6$ have this form'' is not formalised as a theorem here; what is formalised is the odd-denominator corollary \texttt{cor\_6\_2\_odd\_den} above. (ii) Nothing is claimed for $n\ne6$ beyond the machinery shared with the five-speed development.
 (iii) The from-scratch rebuild was run by us, in a repository we control, on GitHub-hosted runners; it is public and can be rerun (\S\ref{sec:ci}), but it has not been reproduced by anyone else.
 (iv) The Rust producer of the certificate is untrusted and is not proved; only the Lean kernel's verdict on the generated modules matters.
 
@@ -75,7 +85,7 @@ We follow \cite{YGKB}, \S14, where the search of the five-speed paper \cite{B5} 
 For (a) and (b) the tent-plus-floor argument (\texttt{Stage1/TentAB.lean}) gives $\ML(1,2,3,4,5,6s)=s/(6s+1)$, $\ML(1,3,4,5,9,6s)=s/(6s+1)$ for $s\ge2$ and $\ML(1,3,4,5,6,9)=2/13$.
 For (c), \texttt{Stage1/} proves the value $(P-1)/(6P)$ with $P=P(A,B)$ the maximum of four linear forms in $(A,B)$ that depend on the class of $(A,B)$ modulo $6$ (\cite{YGKB}, Theorem~14.8 and Table~2; cf.\ \cite{C}, Theorem~5.3), $P\ge11$ and $P\equiv\pm1\pmod6$.
 The Lean proof does not use the sector forms of the paper's script: for each of the six classes it derives the 36 vertex inequalities from the four table forms linearly and shows that each table form is attained at a triangle vertex; $P\ge11$ is
-a finite check on a box (\texttt{decide +kernel}) after \texttt{omega} confines $(A,B)$ to it. The nine sporadic sets of (d) are shown to have $\ML<1/6$ in \texttt{Gen6/LaneB/Spor6.lean} (theorems \texttt{spor6\_1}--\texttt{spor6\_9}): for each set a rational upper bound $p_n/p_d<1/6$ for $\ML$ is certified by a cover chain checked with \texttt{decide +kernel} (the generic chain lemma \texttt{L5W.chainOK\_spec} of the five-speed development, wrapped by \texttt{ml6\_le\_of\_chain}). The companion file \texttt{Spor6Val.lean} also proves the exact values, for example $\ML(1,2,3,5,8,18)=3/19$ and $\ML(1,2,5,6,7,8)=2/13$, by adding a time witness for the lower bound; it is not needed for the classification. The module \texttt{FoundExc6.lean} is used in the other direction: a found leaf line is, after sorting absolute values, one of the twelve found vectors (\texttt{found12}), hence in \texttt{Exc6}.
+a finite check on a box (\texttt{decide +kernel}) after \texttt{omega} confines $(A,B)$ to it. The nine sporadic sets of (d) are shown to have $\ML<1/6$ in \texttt{Gen6/LaneB/Spor6.lean} (theorems \texttt{spor6\_1}--\texttt{spor6\_9}): for each set a rational upper bound $p_n/p_d<1/6$ for $\ML$ is certified by a cover chain checked with \texttt{decide +kernel} (the generic chain lemma \texttt{L5W.chainOK\_spec} of the five-speed development, wrapped by \texttt{ml6\_le\_of\_chain}). The companion file \texttt{Spor6Val.lean} also proves the exact values, for example $\ML(1,2,3,5,8,18)=3/19$ and $\ML(1,2,5,6,7,8)=2/13$, by adding a time witness for the lower bound; it is not needed for the classification, but the corollary \texttt{cor\_6\_2\_odd\_den} uses it. The module \texttt{FoundExc6.lean} is used in the other direction: a found leaf line is, after sorting absolute values, one of the twelve found vectors (\texttt{found12}), hence in \texttt{Exc6}.
 
 \paragraph{Layer 2: the search tree and its soundness.} Direction ``$\Rightarrow$'': if $v$ is admissible and not lonely at $1/6$ then $v\in\texttt{Exc6}$.
 A not-lonely $v$ gives, via the lattice of integer relations $\{m: m\cdot v=0\}$ (rank $5$), a flag of the sublattices cut out by the successive minima-type conditions of a reduced basis. The tree explores flags by their initial segments:
@@ -107,7 +117,7 @@ A SWAR (bit-packed whole-box) variant of the box check was developed and proved 
 'gen6_final_uncond' depends on axioms: [propext, Classical.choice, Quot.sound]
 'thm_1_10_uncond' depends on axioms: [propext, Classical.choice, Quot.sound]
 \end{verbatim}}
-(log of 2026-12-11 in the development tree; Lean 4.30.0, Mathlib at \texttt{c5ea0035}, tag \texttt{v4.30.0}). A search with comments and strings stripped finds no \texttt{sorry}, \texttt{native\_decide}, \texttt{axiom}, \texttt{unsafe}, \texttt{implemented\_by} or \texttt{extern} in the $668$ tracked files (\texttt{scripts/local/scan\_forbidden.py}), and a plain search finds none of \texttt{sorry}, \texttt{native\_decide}, \texttt{axiom} in the shard sources. The kernel-level statement is the axiom list above.
+(log of 2026-12-11 in the development tree; Lean 4.30.0, Mathlib at \texttt{c5ea0035}, tag \texttt{v4.30.0}). The corollary \texttt{cor\_6\_2\_odd\_den} was added on 12 December 2026; its axioms, again only these three, were printed by the from-scratch rebuild (\S\ref{sec:ci}). A search with comments and strings stripped finds no \texttt{sorry}, \texttt{native\_decide}, \texttt{axiom}, \texttt{unsafe}, \texttt{implemented\_by} or \texttt{extern} in the $668$ tracked files (\texttt{scripts/local/scan\_forbidden.py}), and a plain search finds none of \texttt{sorry}, \texttt{native\_decide}, \texttt{axiom} in the shard sources. The kernel-level statement is the axiom list above.
 
 \paragraph{The measured build.} The import closure of the main theorem has $15{,}592$ modules ($15{,}438$ certificate units, $7$ core modules, $130$ theory modules that need Mathlib, $17$ assembly modules). Table~\ref{tab:cost} gives the measured kernel cost of the units in the local run of 2026-12-10/11
 (\texttt{lean -o}, one process per module, shared Apple-silicon machine under load; ``cpu'' is process CPU time, so wall times in the file of record are larger).
@@ -136,11 +146,11 @@ We have verified by re-running the converter that the headers \texttt{R$i$H} reg
 
 \paragraph{Controls.} Soundness is proved for every witness of \texttt{Checked6}, so the only risk of vacuity is a degenerate witness. \texttt{Controls6.lean} shows that the degenerate witnesses are rejected: with $\texttt{repH}=[\,]$ a node passes only if it has no children;
 real node~1 passes with the real \texttt{repH} and fails with $[\,]$; replacing the real fate of a top node by the root fate fails; \texttt{RepDone} forces a genuine checked header (lengths, primitive $h_1$, $h_1\perp b$, $D>0$).
-For the certificate, the CI design (\S\ref{sec:ci}) mutates the smallest rep: a changed header entry must make \texttt{top} (\texttt{decide +kernel}) false (run locally, 2026-12-12: rejected with ``\texttt{decide} proved that the proposition \ldots\ is false''), and a changed slice list must make the unmodified assembly fail (not yet run).
+For the certificate, the CI design (\S\ref{sec:ci}) mutates the smallest rep: a changed header entry must make \texttt{top} (\texttt{decide +kernel}) false (run locally, 2026-12-12: rejected with ``\texttt{decide} proved that the proposition \ldots\ is false''), and a changed slice list must make the unmodified assembly fail (run in the from-scratch rebuild of \S\ref{sec:ci}, control C2: rejected with an error, as were the header mutation, control C1).
 For Stage~I, the Lean file \texttt{NegControls.lean} and a Rust oracle test that all $96$ single-coefficient mutations of Table~2 are refuted on the box $|A|,|B|\le30$; the Rust oracle also reproduces the list of the paper up to speed $200$ ($33+33+1{,}011-1=1{,}076$ sets from the three families, $1{,}085$ with the nine sporadic sets).
 A direct enumeration of (a)--(d) with all entries at most $200$ (a short script, \texttt{private/logs/gen6/paperchecks/count200.py}, not part of the Lean proof) gives $33$, $33$ and $1{,}011$ sets for (a), (b), (c) and $9$ for (d). The set $\{1,3,4,5,6,9\}$ lies on two families, namely (b) with $s=1$ and (c) with $(A,B)=(1,3)$ (the six conditions of (c) give $-2,-1,-5,-8,-7,-11$, none divisible by $6$), and this is the only coincidence. Hence the union has $33+33+1{,}011-1=1{,}076$ sets, and $1{,}085$ with (d). Our reading is that a total of $66+1{,}011+9=1{,}086$, if it is the sum of the family counts, counts this set twice; we have not re-read that count in the source.
 
-\section{From-scratch rebuild on free runners (design)}\label{sec:ci}
+\section{From-scratch rebuild on free runners}\label{sec:ci}
 
 The repository carries a GitHub Actions workflow (\texttt{.github/workflows/sixspeed-kernel-check.yml}) modelled on the N$_6$ check of our Rifford repository. Jobs:
 \begin{enumerate}
@@ -160,7 +170,7 @@ The from-scratch rebuild was run by us and has not been independently reproduced
 The classification is for the formal definitions above; whoever relies on it should read \texttt{Thm110List}, \texttt{ML} and \texttt{Primitive} (about 40 lines). The producer of the certificate and the converters are not verified. The values statement of \cite{YGKB} is not covered (\S\ref{sec:result}).
 
 \section{Relation to earlier and concurrent work}
-The classification is due to Yi, Gill, Kim and Bu \cite{YGKB}, Theorem~1.10, whose proof is computer-assisted on paper; the classification, together with the values of $\ML$ on the three families and on the nine sets, implies Conjecture~6.2 of Cordella \cite{C} (all denominators are odd); the values on the families are Lean theorems of Stage~I and the exact values of the nine sets are in \texttt{Spor6Val.lean}, but the final assembly is not formalised here. Cordella determined the three critical subtori (his Theorem~3.7) and the nine sets (his Table~2), proved the statement outside an undetermined finite set, and proposed this formalisation as a target.
+The classification is due to Yi, Gill, Kim and Bu \cite{YGKB}, Theorem~1.10, whose proof is computer-assisted on paper; the classification, together with the values of $\ML$ on the three families and on the nine sets, implies Conjecture~6.2 of Cordella \cite{C} (all denominators are odd); this corollary is formalised here as \texttt{cor\_6\_2\_odd\_den} (\S\ref{sec:result}), from the classification, the values on the families (Stage~I) and the exact values of the nine sets (\texttt{Spor6Val.lean}). Cordella determined the three critical subtori (his Theorem~3.7) and the nine sets (his Table~2), proved the statement outside an undetermined finite set, and proposed this formalisation as a target.
 The method is the one of our five-speed classification \cite{B5}, which \cite{YGKB} acknowledge and run for $n=6$ with a sharper pruning test.
 To our knowledge, other computer-assisted treatments of the same classification exist or have been announced. We have not read them and make no priority claim relative to them. A Zenodo record by Rolling Bear, ``Primitive six-speed spectra below one sixth'' (version 2.1, 30 November 2026, DOI 10.5281/zenodo.24688489), describes a computer-assisted classification of primitive six-element sets with $\ML<1/6$ into three critical families and nine exceptions; from its public description we cannot tell whether it is machine-checked. Jones \cite{J} has a Lean development on exact maxima and prime obstructions for lonely runners, which certifies the values of the nine sets but, to our knowledge, not the classification. A further computer-assisted claim by another author has no public reference that we can cite, and we leave it unnamed. To our knowledge, when this work started there was no complete formalisation of the classification
 (private communication, F.~Cordella, 9 December 2026, quoted with his consent) A web search on 12 December 2026 found no Lean or other proof-assistant formalisation of the six-speed classification besides the one cited above; this is a search, not a systematic survey.

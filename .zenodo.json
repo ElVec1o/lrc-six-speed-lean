@@ -7,7 +7,7 @@
     }
   ],
   "license": "cc-by-4.0",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "publication_date": "2026-12-12",
   "access_right": "open",
   "description": "<p>Lean 4 formalisation of the classification of six-speed lonely-runner statements (Theorem 1.10 of Yi, Gill, Kim and Bu, arXiv:2610.40694v3; target proposed by F. Cordella, arXiv:2609.03444), and of the corollary that every primitive six-element set with maximum loneliness below 1/6 has maximum loneliness with odd reduced denominator (the content of Conjecture 6.2 of Cordella for six speeds). The theorems thm_1_10_uncond and cor_6_2_odd_den depend only on the axioms propext, Classical.choice and Quot.sound. A from-scratch rebuild on GitHub Actions (run 48959171631, 36 jobs, about 5.6 h) built all 15,578 modules once, matched all pinned hashes, rejected both negative controls and printed the axioms. The certificate-shard sources are a hash-pinned pre-release asset of the GitHub repository. The repository also contains a short paper (paper/main.pdf) on the proof, its costs and the CI rebuild. Not peer reviewed. An AI system (Claude, Anthropic) produced the code, computations and text; the questions and research directions came from the author.</p>",
