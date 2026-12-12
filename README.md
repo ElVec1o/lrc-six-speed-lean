@@ -1,7 +1,7 @@
 # Six-speed lonely runner classification (ML < 1/6) in Lean 4
 
 2026-12-12. Author: Vico Bonfioli. Licence: CC-BY-4.0 (`LICENSE.md`). Not peer reviewed.
-**Status: verified end to end and rebuilt from scratch on GitHub Actions** (run 48959171631, 2026-12-12, commit `0c60d6d`, all 36 jobs green): all 15,578 modules built once in that run, sources and oleans match their pinned hashes, both negative controls rejected, and the axioms of the final theorems are exactly `propext`, `Classical.choice`, `Quot.sound`. Summary: `build-record/ci_run_48959171631_final_job_2026-12-12.txt`. A short paper describing the proof, its costs and the CI rebuild is in `paper/` (`main.pdf`, source `main.tex`; not peer reviewed).
+**Status: verified end to end and rebuilt from scratch on GitHub Actions** (run 48959171631, 2026-12-12, commit `0c60d6d`, all 36 jobs green): all 15,596 modules of the import closure of the final theorems built once in that run (15,578 recorded in the hash ledger, 18 assembly modules compiled in the final job), sources and oleans match their pinned hashes, both negative controls rejected, and the axioms of the final theorems are exactly `propext`, `Classical.choice`, `Quot.sound`. Summary: `build-record/ci_run_48959171631_final_job_2026-12-12.txt`. A short paper describing the proof, its costs and the CI rebuild is in `paper/` (`main.pdf`, source `main.tex`; not peer reviewed).
 
 ## What is proved
 
@@ -27,16 +27,16 @@ The Rust producer and the converters are untrusted (only the kernel's verdict on
 
 | Item | State |
 |---|---|
-| Kernel check in the development tree (2026-12-10/11) | done; 15,592 modules in the closure; 63.3 CPU-h for the 15,438 certificate units |
-| Clean rebuild in this repository (CI) | **passed**: run 48959171631 (2026-12-12), about 5 h 35 min wall time, 36 jobs; ledger of 15,578 modules built in this run; largest single-module peak 4,742 MB; `FINAL PASS` for `thm_1_10_uncond`, `gen6_final_uncond`, `Gen6.checked6` and `cor_6_2_odd_den`. An earlier run on commit `66d8474` (also green) did not include the corollary |
+| Kernel check in the development tree (2026-12-10/11) | done; 15,592 modules in the import closure of `thm_1_10_uncond` (15,596 with the corollary `cor_6_2_odd_den`); 63.3 CPU-h for the 15,438 certificate units (14,925 shard modules and 513 top-tree data modules) |
+| Clean rebuild in this repository (CI) | **passed**: run 48959171631 (2026-12-12), about 5 h 35 min wall time, 36 jobs; ledger of 15,578 unit, core and theory modules built in this run, plus 18 assembly modules compiled in the final job (15,596 in all); largest single-module peak 4,742 MB; `FINAL PASS` for `thm_1_10_uncond`, `gen6_final_uncond`, `Gen6.checked6` and `cor_6_2_odd_den`. An earlier run on commit `66d8474` (also green) did not include the corollary |
 | Byte-level regeneration of the shard files from the certificate files | **not claimed** (see `docs/PROVENANCE.md`) |
 
 ## Layout
 
 | Path | Content |
 |---|---|
-| `lean/` | `lakefile.toml`, `lean-toolchain` (Lean 4.30.0), `lake-manifest.json` (Mathlib `c5ea0035…`, tag v4.30.0), and the 668 source files of the closure that are in git (theory, Gen5/Gen6 soundness, Stage I, top tree `TopData/`, group modules `Shards/G00..G13`, `Shards/Checked`, `Main`, `Controls6`) |
-| `data/bundle.sha256`, `data/git_files.sha256` | SHA-256 of all 14,925 shard files (release asset `sixspeed-shards-v1.tar.zst`, 660 MB raw) and of the 668 git files |
+| `lean/` | `lakefile.toml`, `lean-toolchain` (Lean 4.30.0), `lake-manifest.json` (Mathlib `c5ea0035…`, tag v4.30.0), and the 672 Lean files in git: the 671 files of the closure that are not shard files (theory, Gen5/Gen6 soundness, Stage I, top tree `TopData/`, group modules `Shards/G00..G13`, `Shards/Checked`, `Main`, `Cor62/`) and `Controls6` |
+| `data/bundle.sha256`, `data/git_files.sha256` | SHA-256 of all 14,925 shard files (release asset `sixspeed-shards-v1.tar.zst`, 660 MB raw) and of the 672 Lean files in git |
 | `data/modules_in_git.txt`, `modules_in_bundle.txt`, `closure_modules.txt` | module lists |
 | `data/times.tsv` | measured cpu/wall/RSS of each of the 15,438 units (local run) |
 | `data/plan_reference/` | reference chunk plans (summary and JSON) |

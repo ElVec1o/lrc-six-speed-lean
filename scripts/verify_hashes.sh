@@ -1,5 +1,5 @@
 #!/bin/bash
-# Check every Lean source against the committed hashes: the 667 files in git and (after unpacking the bundle) the
+# Check every Lean source against the committed hashes: the 672 Lean files in git and (after unpacking the bundle) the
 # 14,925 shard sources.  usage: scripts/verify_hashes.sh [git|bundle|all]
 set -eo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT/lean"

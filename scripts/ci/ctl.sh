@@ -3,7 +3,7 @@
 # stated reason; a control that compiles is a CI failure.  Rep 0 is the smallest rep (no child chunks).
 #   C1  header mutation: R00000H with h1 = [1,1,2,0,0,0]  -> `top` (decide +kernel) must be false      [tested locally 2026-12-12]
 #   C2  slice mutation: R00000W000 with row list [1,2] instead of [1,2,3] compiles alone, but the unmodified
-#       R00000A (which states rowYs 0 3 = [1,2,3] by rfl) must then fail                                    [NOT YET RUN: needs a second build]
+#       R00000A (which states rowYs 0 3 = [1,2,3] by rfl) must then fail                                    [run in CI 48959171631: rejected]
 #   C3  the Controls6 module (non-vacuity of Checked6, lemma-level) must compile with the standard axioms.
 # usage: ctl.sh   -> out/ctl/ctl.log, exit 1 on any failure
 set -eo pipefail
